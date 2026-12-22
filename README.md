@@ -1,3 +1,5 @@
+<p align="center"><img src="images/header.png" alt="" width="100%"></p>
+
 # Invoice account classification
 
 Suggests the accounting account for each supplier invoice item and decides **which ones can be posted automatically and which need a person**.
