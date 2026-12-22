@@ -1,106 +1,74 @@
-# 🧾 Accounting Classification - ML Pipeline for Supplier Invoices
+# Invoice account classification
 
-This project implements a machine learning pipeline for **automated classification of supplier purchases into accounting accounts**. It leverages text and numerical features extracted from simulated invoices to build, evaluate, and improve a logistic regression classifier.
+Suggests the accounting account for each supplier invoice item and decides **which ones can be posted automatically and which need a person**.
 
-> 🔍 **Goal:** Predict the correct `Account_Number` from invoice data (e.g. item description, supplier name, item value).
+![Share of items posted automatically and sent to review](images/automation.png)
 
----
+## Result
 
-## 📊 Dataset
+| Test group | Items | Simple rule | Model | Posted automatically | Wrong items posted |
+|---|---|---|---|---|---|
+| Original test | 51 | 90% | **98%** | 33% | 0 |
+| Known item, new wording | 465 | 93% | **99.6%** | 61% | 0 |
+| New item | 465 | 77% | **86%** | 34% | 0 |
+| New supplier | 468 | 7% | **93%** | 1.5% | 0 |
 
-The dataset used is available on [Kaggle](https://www.kaggle.com/datasets/moreirarogerson/accounting-classification-suppliers-purchases/):
+- **The model beats the simple rule in all groups**, especially with new suppliers. The rule is "use the account this supplier and item had before".
+- **Doubt goes to a person.** All 100 mistakes had low confidence and would be caught in review.
+- **The price of this caution:** about two thirds of the items still need a person, including almost all from new suppliers.
 
-- `invoices_classification.xlsx`: Includes supplier codes, item descriptions, tax values, amounts, and accounting labels.
-- **Target:** `Account_Number` (multiclass classification)
-- **Split:** Already divided into `"Training"` and `"Test"` via the `Dataset` column.
+The last three groups are synthetic. They show whether the model learned the rules behind the data, not how it would perform in a real company.
 
----
+## How it works
 
-## 🧠 Model Pipeline
+1. **Data:** 343 original items are extended to 5,000 with rows created from a spreadsheet of accounting rules.
+2. **Text:** pieces of words (TF-IDF with characters) handle abbreviations and typos better than whole words.
+3. **Model:** logistic regression, simple to explain and with a probability for each account.
+4. **Company policy:** the model recognizes a tool, and the limit of R$ 1,300 per unit decides between fixed asset and expense.
+5. **Confidence cut-off:** chosen only with training data, aiming at 97% accuracy for what is posted.
 
-We use **Logistic Regression** as a baseline model with careful feature engineering and text preprocessing:
+See the [pipeline diagram](docs/pipeline_flowchart.md).
 
-### Features Used:
+## Project structure
 
-| Feature                 | Type        | Description |
-|------------------------|-------------|-------------|
-| `Input_Text`           | Text        | Combination of item description and supplier name |
-| `Item_Value`           | Numeric     | Raw monetary value |
-| `Log_Item_Value`       | Numeric     | Log-transformed value |
-| `Item_Quantity`        | Numeric     | Quantity of items |
-| `Taxes_Credit_%`       | Numeric     | Percentual of taxes with credit |
-| `Log_Taxes_Credit_Amount` | Numeric | Log of tax credit amount |
-| `Value_Category`       | Categorical | Binned value ranges (Very Low to Very High) |
+```text
+├── data/
+│   ├── raw/                          original files, never changed
+│   ├── rules/                        accounting rules used to create new rows
+│   └── processed/                    files created by notebook 01
+├── notebooks/
+│   ├── 01_generate_data.ipynb        creates the synthetic invoices
+│   ├── 02_classify_invoices.ipynb    baseline, model, review cut-off and mistakes
+│   └── archive/                      first version of the project
+├── docs/
+│   └── pipeline_flowchart.md         pipeline diagram
+├── images/                           charts created by notebook 02
+├── requirements.txt
+└── LICENSE
+```
 
-### Model Improvements:
+## Run it
 
-| Pipeline               | Accuracy | Macro F1 | Notes |
-|------------------------|----------|----------|-------|
-| Text only              | 92%      | 0.83     | CountVectorizer on `Input_Text` |
-| Text + Value features  | 94%      | 0.91     | Added `Item_Value` & `Log_Item_Value` |
-| All engineered features | **98%** | **0.97** | With `GridSearchCV` tuning (C, max_features) |
+```bash
+git clone https://github.com/yuhmoreira/Invoices-Account-Classification.git
+cd Invoices-Account-Classification
+pip install -r requirements.txt
+jupyter notebook
+```
 
----
+Run notebook 01 and then notebook 02. All the data is in the repository.
 
-## 📈 Visualizations
+To test other rules, edit `data/rules/generation_rules.xlsx` and run both again.
 
-- Class distribution plots
-- Heatmaps showing contingency between suppliers and accounts
-- Accuracy per account
-- Average item value by account
-- Confusion matrix
+The original dataset is also [on Kaggle](https://www.kaggle.com/datasets/moreirarogerson/accounting-classification-suppliers-purchases/).
 
----
+## Limitations
 
-## 🧰 Technologies
-
-- Python 3.8.20
-- Pandas / NumPy / Seaborn / Matplotlib
-- Scikit-learn
-- NLTK
-- Jupyter Notebook
-
----
-
-## 📁 Project Structure
-
-📦 Accounting Classification/
-  ├── notebooks/
-  
-  │ └── Accounts_Classication.ipynb ← Full pipeline notebook
-  
-  ├── data/
-  │ └── Accounting Classification Suppliers Purchases ← Dataset (Kaggle)
-  
-  ├── flowchart/
-  
-  │ └── invoices_classification.md ← Visual diagram (Mermaid)
-  
-  ├── README.md ← This file
+- All invoices are simulated. The original test has only 51 items, which had been examined in the first version.
+- The data and the policy step use the same R$ 1,300 limit, which favors the tool rule.
+- The tax credit is not used, because in practice it is defined together with the account and could give the answer away.
+- The next step is a test on real, anonymized invoices.
 
 ---
 
-## 🔁 Reproducibility
-
-To run this project:
-
-1. Clone the repo:
-   ```bash
-   git clone [https://github.com/your-username/accounting-classification.git](https://github.com/yuhmoreira/Invoices-Account-Classification)
-   cd accounting-classification
-
----
-
-   📌 Highlights
-  ✅ Achieves 98% accuracy
-  
-  ✅ Feature engineering aligned with real-world accounting logic
-  
-  ✅ Clean pipeline using scikit-learn best practices
-  
-  ✅ Visual analysis and class-level error tracking
-  
-  ✅ Diagram in Mermaid for documentation
-
-
-
+Made by [Rogerson Moreira](https://github.com/yuhmoreira). MIT License.
